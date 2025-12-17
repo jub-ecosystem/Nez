@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>SDK Deployer — Proyectos</title>
+		<style>
+			:root{
+				--bg: #0f1724;
+				--panel: #0b1220;
+				--muted: #9aa4b2;
+				--accent: #7c5cff;
+				--card:#0f1728;
+				--glass: rgba(255,255,255,0.04);
+			}
+			*{box-sizing:border-box}
+			body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#071027 0%, #081226 100%);color:#e6eef8}
+			.container{max-width:1200px;margin:28px auto;padding:20px}
+			header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+			.brand{display:flex;gap:12px;align-items:center}
+			.logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#4fc3f7);display:flex;align-items:center;justify-content:center;font-weight:700;color:#081226}
+			h1{margin:0;font-size:22px}
+			p.lead{margin:0;color:var(--muted)}
+			.grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-top:18px}
+			.card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+			.card h2{margin-top:0}
+			.projects-list{display:flex;flex-direction:column;gap:8px}
+			.proj{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:8px;background:var(--glass)}
+			.proj a{color:#fff;text-decoration:none}
+			.cfg-list{margin:0;padding:0;list-style:none}
+			.cfg-list li{padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);display:flex;justify-content:space-between;align-items:center}
+			.btn{background:var(--accent);color:#081226;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600}
+			.meta{color:var(--muted);font-size:13px}
+			pre.cmd{background:#071018;color:#cfe9ff;padding:12px;border-radius:8px;overflow:auto;font-size:13px}
+			.controls{display:flex;gap:8px;align-items:center}
+			.small{font-size:13px;color:var(--muted)}
+
+			@media (max-width:900px){
+				.grid{grid-template-columns:1fr}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<header>
+				<div class="brand">
+					<div class="logo">SD</div>
+					<div>
+						<h1>SDK Deployer</h1>
+						<p class="lead">Administra proyectos y archivos .cfg desde aquí</p>
+					</div>
+				</div>
+				<div class="meta small">Acceso local: <strong>http://localhost:8080</strong></div>
+			</header>
+
+			<div class="grid">
+				<div>
+					<div class="card">
+						<h2>Proyectos</h2>
+						{% if projects %}
+							<div class="projects-list">
+								{% for p in projects %}
+									<div class="proj">
+										<div>
+											<div style="font-weight:700">{{ p }}</div>
+											<div class="small">Directorio: <code>projects/{{ p }}</code></div>
+										</div>
+										<div>
+											<a class="btn" href="/project/{{ p }}">Abrir</a>
+										</div>
+									</div>
+								{% endfor %}
+							</div>
+						{% else %}
+							<p class="meta">No se encontraron proyectos en <code>projects/</code>.</p>
+						{% endif %}
+					</div>
+
+					<div class="card" style="margin-top:14px">
+						<!-- Archivos .cfg removed as requested -->
+					</div>
+				</div>
+
+				<aside>
+					<div class="card">
+						<h2>Control del proceso</h2>
+						<div style="display:flex;justify-content:space-between;align-items:center">
+							<div>
+								<div class="small">PID</div>
+								<div id="pid">-</div>
+							</div>
+							<div>
+								<div class="small">Estado</div>
+								<div id="status">-</div>
+							</div>
+						</div>
+						<div style="margin-top:12px" class="controls">
+							<button id="refresh">Refrescar</button>
+							<button id="kill">Detener</button>
+						</div>
+						<div id="proc-msg" class="small" style="margin-top:10px;color:#ffb4b4"></div>
+					</div>
+
+					<!-- Help card removed as requested -->
+				</aside>
+			</div>
+		</div>
+
+		<script>
+			async function refreshProc(){
+				try{
+					const r = await fetch('/process_info');
+					const j = await r.json();
+					document.getElementById('pid').innerText = j.pid || '-';
+					document.getElementById('status').innerText = j.running ? 'running' : 'stopped';
+					document.getElementById('proc-msg').innerText = '';
+				}catch(e){ document.getElementById('proc-msg').innerText = 'Error consultando estado' }
+			}
+			document.getElementById('refresh').addEventListener('click', refreshProc);
+			document.getElementById('kill').addEventListener('click', async ()=>{
+				if(!confirm('¿Detener el proceso registrado en bg.pid?')) return;
+				const btn = document.getElementById('kill');
+				btn.disabled = true;
+				btn.textContent = 'Deteniendo...';
+				try{
+					const r = await fetch('/process_kill',{method:'POST'});
+					let j = null;
+					try{ j = await r.json(); }catch(e){ j = { ok: false, msg: 'Respuesta inválida del servidor' } }
+					document.getElementById('proc-msg').innerText = j.msg || JSON.stringify(j);
+					alert(j.msg || JSON.stringify(j));
+					await refreshProc();
+				}catch(e){ document.getElementById('proc-msg').innerText = 'Error al solicitar detener el proceso: '+e; alert('Error al solicitar detener el proceso: '+e); }
+				finally{ btn.disabled = false; btn.textContent = 'Detener'; }
+			});
+
+
+
+			refreshProc();
+		</script>
+	</body>
+</html>

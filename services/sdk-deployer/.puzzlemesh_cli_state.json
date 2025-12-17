@@ -1,0 +1,12 @@
+[
+    {
+        "type": "single",
+        "args": {
+            "name": "demo",
+            "image": "busybox",
+            "inputs": null,
+            "outputs": null,
+            "ports": null
+        }
+    }
+]

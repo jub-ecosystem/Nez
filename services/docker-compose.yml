@@ -1,4 +1,4 @@
-version: "3"
+version: "3.8"
 services:
   #############
   # Servicios de Nez
@@ -25,23 +25,6 @@ services:
       WEB_PORT: 22005
       AUTH_HOST: auth
       APIGATEWAY_HOST: apigateway
-
-#################################
-# Servicios de Front-Nez
-#################################
-    front-nez:
-    build:
-      context: ./front-nez # <-- ( Dockerfile de Next.js)
-      dockerfile: Dockerfile
-    tty: true
-    restart: unless-stopped
-    ports:
-      - "3000:3000" #http://localhost:3000
-    environment:
-      # Next.js usa el nombre del servicio Docker para comunicarse internamente.
-      VALUECHAIN_HOST: http://valuechain
-
-####################################
   value-chain-api: #API para la construcción de sistemas de e-salud
     image: ddomizzi/nezapi:v1
     #build: ./valuechain_api/api
@@ -75,10 +58,10 @@ services:
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock"
       - "./deployer/app:/home/app"
-      - "/home/domizzi/Documents/GitHub/Nez/services/deployer/app/:/home/domizzi/Documents/GitHub/Nez/services/deployer/app/"
+      - "/home/aris/Nez/services/deployer/app/:/home/aris/Nez/services/deployer/app/"
     environment:
       FLASK_ENV: development
-      HOST_PATH: /home/domizzi/Documents/GitHub/Nez/services/deployer/app/
+      HOST_PATH: /home/aris/Nez/services/deployer/app/
   value-chain-api-db: #Base de datos del servicio de construcción
     #build: ./valuechain_api/api/db
     image: ddomizzi/dbnez:v1
@@ -240,7 +223,7 @@ services:
       DB_PORT: 5432
       PUB_SUB_HOST: pub_sub
       AUTH_HOST: auth
-      URL: "http://127.0.0.1:20505"
+      URL: "http://172.26.201.125:20505"
     volumes:
       - ./metadata/metadata/:/var/www/html/
     restart: always
@@ -333,6 +316,37 @@ services:
         FOLDER_UPLOADS: c/
         FOLDER_ABEKEYS: abekeys/
         URL_METADATA: metadata
+  
+
+
+#############################
+# Servicios de Sdk-Deployer
+############################
+  webapp:
+    build:
+      context: ./deployer/app/sdk-deployer
+    ports: 
+      - "8080:8080"
+    volumes:
+      - ./deployer/app/sdk-deployer:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+  
+  runner:
+    build:
+      context: ./deployer/app/sdk-deployer
+    depends_on:
+      - webapp
+    volumes:
+      - ./deployer/app/sdk-deployer:/app
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Wait a bit for the webapp to start (simple approach). Adjust if needed.
+    command: sh -c "sleep 5; python cli.py list"
+    restart: "no"
+      
+
+
+      
         
 #############################
 # Chimalli
